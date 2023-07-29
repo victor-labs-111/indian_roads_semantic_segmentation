@@ -1,0 +1,16 @@
+{
+  "data": "data/idd_subset",
+  "out": "runs/toy_scratch",
+  "epochs": 2,
+  "batch": 8,
+  "lr": 0.001,
+  "crop": [
+    224,
+    448
+  ],
+  "scale": 1.0,
+  "subset": 400,
+  "val_subset": 200,
+  "no_pretrained": true,
+  "seed": 0
+}

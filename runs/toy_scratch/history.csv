@@ -1,0 +1,3 @@
+epoch,train_loss,val_miou,val_pixel_acc,lr_end,seconds
+0,1.9985,0.0921,0.6391,5.00e-04,1193
+1,1.5076,0.1002,0.6390,0.00e+00,73

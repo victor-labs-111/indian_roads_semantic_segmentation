@@ -1,8 +1,10 @@
 import numpy as np
 import pytest
+import torch
 from PIL import Image
 
 from idd_seg import classes, data, metrics
+from idd_seg.model import LRASPP
 
 
 def test_iou_two_tp_one_fp_one_fn_is_half():
@@ -54,3 +56,10 @@ def test_holdout_is_drive_level_and_fixed():
     assert len(h) == data.HOLDOUT_DRIVES and h == data.holdout_drives(list(reversed(drives)))
     fit = set(drives) - set(h)
     assert not fit & set(h)
+
+
+def test_model_output_matches_input_size():
+    m = LRASPP(classes.N_CLASSES).eval()
+    with torch.no_grad():
+        y = m(torch.zeros(1, 3, 225, 480))
+    assert y.shape == (1, classes.N_CLASSES, 225, 480)
