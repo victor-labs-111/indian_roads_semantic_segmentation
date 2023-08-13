@@ -2,6 +2,9 @@
 
 python train.py --out runs/main --epochs 8
 python train.py --out runs/toy --epochs 2 --subset 200 --no-pretrained
+
+Resumes from <out>/last.pt if it exists (an epoch's shuffling and crops depend only on
+the seed and the epoch number, so a resumed run follows the same path).
 """
 import argparse
 import csv
@@ -70,10 +73,16 @@ def main():
     total = steps_per_epoch * a.epochs
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
     start, best = 0, -1.0
+    if (out / "last.pt").exists():
+        ck = torch.load(out / "last.pt")
+        model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"])
+        start, best = ck["epoch"] + 1, ck["best"]
+        print("resuming at epoch", start)
     (out / "config.json").write_text(json.dumps(vars(a), indent=2) + "\n")
     hist_path = out / "history.csv"
-    with open(hist_path, "w", newline="") as f:
-        csv.writer(f).writerow(["epoch", "train_loss", "val_miou", "val_pixel_acc", "lr_end", "seconds"])
+    if start == 0:
+        with open(hist_path, "w", newline="") as f:
+            csv.writer(f).writerow(["epoch", "train_loss", "val_miou", "val_pixel_acc", "lr_end", "seconds"])
 
     for ep in range(start, a.epochs):
         t0 = time.time()
@@ -102,6 +111,8 @@ def main():
         if miou > best:
             best = miou
             torch.save({"model": model.state_dict(), "epoch": ep, "val_miou": miou}, out / "best.pt")
+        torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                    "epoch": ep, "best": best}, out / "last.pt")
 
 
 if __name__ == "__main__":
