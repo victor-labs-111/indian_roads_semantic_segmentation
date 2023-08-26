@@ -1,4 +1,5 @@
-"""Evaluate a checkpoint on a split: per-class IoU with support, mean IoU, pixel accuracy. Ignored pixels (255) are excluded first;
+"""Evaluate a checkpoint on a split: per-class IoU with support, mean IoU, pixel accuracy,
+per-drive results and results by frame shape. Ignored pixels (255) are excluded first;
 classes with zero union are NaN and left out of means.
 
 python evaluate.py runs/main/best.pt --split holdout     (or val)
@@ -54,6 +55,23 @@ def main():
                         "fn": pc["fn"].astype(int), "iou": pc["iou"].round(4)})
     tab.to_csv(out / f"{a.split}_per_class.csv", index=False)
     pd.DataFrame(total, index=classes.NAMES, columns=classes.NAMES).to_csv(out / f"{a.split}_confusion.csv")
+
+    rows = []
+    for key, sel in [("drive", lambda it, h: it[1]), ("frame_height_px", lambda it, h: h)]:
+        groups = {}
+        for it, cm, h in per_img:
+            g = sel(it, h)
+            groups.setdefault(g, [0, np.zeros_like(total)])
+            groups[g][0] += 1
+            groups[g][1] += cm
+        for g, (n, cm) in groups.items():
+            s = summarise(cm)
+            rows.append({"group_by": key, "group": g, "images": n, "pixels": s["pixels"],
+                         "miou": round(s["miou"], 4), "miou_road_users": round(s["miou_road_users"], 4),
+                         "pixel_acc": round(s["pixel_acc"], 4),
+                         "classes_present": int((cm.sum(1) > 0).sum())})
+    groups = pd.DataFrame(rows)
+    groups.to_csv(out / f"{a.split}_groups.csv", index=False)
 
     summ = summarise(total)
     summ.update({"split": a.split, "images": len(items), "drives": len({it[1] for it in items}),
