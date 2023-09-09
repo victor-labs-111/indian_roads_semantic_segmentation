@@ -1,0 +1,15 @@
+{
+  "miou": 0.3892,
+  "miou_road_users": 0.3723,
+  "pixel_acc": 0.8032,
+  "pixels": 129071630,
+  "zero_union_classes": [],
+  "split": "val",
+  "images": 981,
+  "drives": 22,
+  "checkpoint": "runs/lowres/best.pt",
+  "checkpoint_epoch": 7,
+  "eval_scale": 0.5,
+  "zero_union_policy": "IoU = NaN when tp+fp+fn = 0; excluded from means",
+  "internal": false
+}
