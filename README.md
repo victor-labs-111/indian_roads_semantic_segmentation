@@ -90,6 +90,34 @@ drive are mixed up here - I can't tell which one matters.
 
 ![training curves](results/figures/training_curves.png)
 
+## Setup
+
+Python 3.11, CPU is enough (2 cores: ~13 min per epoch for the main run, ~5 min at half resolution).
+
+```
+pip install -r requirements.txt
+python tools/get_weights.py          # ImageNet weights -> weights/
+# data: see data/README.md
+pytest
+```
+
+## Reproduce
+
+```
+python tools/make_splits.py                                  # same files as splits/
+python train.py --out runs/main --epochs 8                   # ~1 h 45 min on 2 CPU cores
+python train.py --out runs/lowres --epochs 8 --scale 0.5 --crop 112 224
+python evaluate.py runs/main/best.pt --split val
+python evaluate.py runs/main/best.pt --split holdout
+python evaluate.py runs/lowres/best.pt --split val --scale 0.5
+python evaluate.py runs/lowres/best.pt --split holdout --scale 0.5
+python make_figures.py                                       # examples go to figures_local/ (not committed)
+```
+
+`runs/main/best.pt` and `runs/lowres/best.pt` are the checkpoints the results come from (13 MB each; trained
+models are allowed by the IDD licence as derivative works). The notebook `notebooks/01_explore.ipynb` has the
+split sizes, frame shapes, class frequencies and a toy mask-resizing example.
+
 ## Limitations
 
 - 480-px subset, one seed, one small model, 8 epochs on CPU; no tuning beyond picking the epoch on val.
